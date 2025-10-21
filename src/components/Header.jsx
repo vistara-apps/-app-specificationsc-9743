@@ -1,9 +1,9 @@
 import React from 'react'
-import { Menu, Search, Bell, Settings, RefreshCw } from 'lucide-react'
+import { Menu, Search, Bell, Settings, RefreshCw, Wifi, WifiOff } from 'lucide-react'
 import { useData } from '../context/DataContext'
 
 const Header = ({ onMenuClick }) => {
-  const { loading, refreshData } = useData()
+  const { loading, refreshData, error } = useData()
 
   return (
     <header className="glass-effect border-b border-white/10 px-4 lg:px-6 py-4">
@@ -22,7 +22,20 @@ const Header = ({ onMenuClick }) => {
             </div>
             <div>
               <h1 className="text-xl font-semibold text-white">Lighter DEX</h1>
-              <p className="text-xs text-gray-400">Analytics Dashboard</p>
+              <div className="flex items-center space-x-2">
+                <p className="text-xs text-gray-400">Analytics Dashboard</p>
+                {error ? (
+                  <div className="flex items-center space-x-1 text-xs text-red-400">
+                    <WifiOff className="h-3 w-3" />
+                    <span>Offline</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center space-x-1 text-xs text-green-400">
+                    <Wifi className="h-3 w-3" />
+                    <span>Live</span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
