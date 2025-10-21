@@ -1,5 +1,11 @@
 import React, { createContext, useContext, useState, useEffect } from 'react'
-import { mockApiData } from '../utils/mockData'
+import { getDashboardData, clearCache, DEFAULT_CHAIN_ID } from '../services/lighterApi'
+import {
+  transformVolumeData,
+  transformOpenInterestData,
+  transformTraderData,
+  transformMetricsData
+} from '../utils/dataTransformer'
 
 const DataContext = createContext()
 
@@ -22,46 +28,71 @@ export const DataProvider = ({ children }) => {
   })
 
   const [timeframe, setTimeframe] = useState('24h')
-  const [refreshInterval, setRefreshInterval] = useState(30000) // 30 seconds
+  const [refreshInterval, setRefreshInterval] = useState(
+    parseInt(import.meta.env.VITE_REFRESH_INTERVAL) || 30000
+  )
+  const [chainId] = useState(DEFAULT_CHAIN_ID)
 
   const fetchData = async () => {
     try {
       setData(prev => ({ ...prev, loading: true, error: null }))
       
-      // Simulate API calls to Dune/DefiLlama
-      await new Promise(resolve => setTimeout(resolve, 1000))
+      // Fetch data from Lighter API
+      const apiData = await getDashboardData(chainId, timeframe)
       
-      const newData = mockApiData.generateData(timeframe)
+      // Transform API data for UI consumption
+      const volume = transformVolumeData(apiData.volume.markets, timeframe)
+      const openInterest = transformOpenInterestData(apiData.openInterest.markets, timeframe)
+      const traders = transformTraderData(apiData.traders)
+      const metrics = transformMetricsData(apiData.stats, apiData.volume.markets)
       
       setData({
-        ...newData,
+        volume,
+        openInterest,
+        traders,
+        metrics,
         loading: false,
         error: null
       })
     } catch (error) {
+      console.error('[DataContext] Error fetching data:', error)
       setData(prev => ({
         ...prev,
         loading: false,
-        error: error.message || 'Failed to fetch data'
+        error: error.message || 'Failed to fetch data from Lighter API'
       }))
     }
   }
 
+  // Fetch data when timeframe changes
   useEffect(() => {
     fetchData()
   }, [timeframe])
 
+  // Auto-refresh data at specified interval
   useEffect(() => {
-    const interval = setInterval(fetchData, refreshInterval)
+    const interval = setInterval(() => {
+      console.log('[DataContext] Auto-refreshing data...')
+      fetchData()
+    }, refreshInterval)
+    
     return () => clearInterval(interval)
-  }, [refreshInterval])
+  }, [refreshInterval, timeframe, chainId])
+
+  // Clear cache on unmount
+  useEffect(() => {
+    return () => {
+      clearCache()
+    }
+  }, [])
 
   const value = {
     ...data,
     timeframe,
     setTimeframe,
     refreshData: fetchData,
-    setRefreshInterval
+    setRefreshInterval,
+    chainId
   }
 
   return (
